@@ -1,0 +1,21 @@
+{
+  "name": "deskflow-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DeskFlow - Multi-tenant support-ticket SaaS (Next.js 15 + Express TypeScript)",
+  "scripts": {
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build:backend": "npm --prefix backend run build",
+    "build:frontend": "npm --prefix frontend run build",
+    "build:all": "npm run build:backend && npm run build:frontend",
+    "test:frontend": "npm --prefix frontend test",
+    "test:e2e": "npm --prefix frontend run test:e2e",
+    "test:newman": "npx newman run postman/deskflow.postman_collection.json -e postman/deskflow.postman_environment.json",
+    "report:generate": "node scripts/generate-report.mjs"
+  },
+  "devDependencies": {
+    "docx": "^9.5.1",
+    "newman": "^6.2.1"
+  }
+}

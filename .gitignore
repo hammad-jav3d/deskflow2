@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Builds
+.next/
+out/
+dist/
+build/
+
+# Environment files (never commit secrets)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Database & local data
+*.db
+*.db-journal
+backend/data/
+
+# Testing & logs
+coverage/
+playwright-report/
+test-results/
+npm-debug.log*
+*.log
+
+# Assignment PDF
+AWT_Lab_Assignment_4.pdf
