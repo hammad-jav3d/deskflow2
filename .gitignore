@@ -30,3 +30,5 @@ npm-debug.log*
 
 # Assignment PDF
 AWT_Lab_Assignment_4.pdf
+*.tsbuildinfo
+report/logs/

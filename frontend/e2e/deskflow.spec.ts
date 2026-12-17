@@ -20,7 +20,7 @@ test.describe('DeskFlow Full-Stack E2E Journeys', () => {
 
     await page.getByRole('button', { name: /new ticket/i }).click();
     await page.getByLabel('Title').fill(ticketTitle);
-    await page.getByLabel('Priority').selectOption('high');
+    await page.getByLabel('Priority', { exact: true }).selectOption('high');
     await page
       .getByLabel('Description')
       .fill('End-to-end Playwright verification of ticket creation via Server Action.');
@@ -37,9 +37,9 @@ test.describe('DeskFlow Full-Stack E2E Journeys', () => {
     await page.getByLabel('Password').fill('DefinitelyWrongPassword!');
     await page.getByRole('button', { name: /sign in/i }).click();
 
-    await expect(page.getByRole('alert')).toContainText(
-      /invalid email or password/i
-    );
+    await expect(
+      page.getByRole('alert').filter({ hasText: /invalid email or password/i })
+    ).toBeVisible();
     await expect(page).toHaveURL(/\/login$/);
   });
 
@@ -67,7 +67,7 @@ test.describe('DeskFlow Full-Stack E2E Journeys', () => {
       await customerPage.goto('/tickets');
       await customerPage.getByRole('button', { name: /new ticket/i }).click();
       await customerPage.getByLabel('Title').fill(liveTitle);
-      await customerPage.getByLabel('Priority').selectOption('urgent');
+      await customerPage.getByLabel('Priority', { exact: true }).selectOption('urgent');
       await customerPage
         .getByLabel('Description')
         .fill('Verifying real-time SSE broadcast across two browser sessions.');
