@@ -1,0 +1,647 @@
+{
+  "info": {
+    "_postman_id": "a4-deskflow-contract-collection",
+    "name": "DeskFlow API Contract Suite",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Public - GET /plans",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('Returns Free, Pro and Enterprise plans', () => {",
+              "  const names = json.data.plans.map(p => p.name);",
+              "  pm.expect(names).to.include.members(['Free', 'Pro', 'Enterprise']);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/plans"
+      }
+    },
+    {
+      "name": "2. Auth - POST /auth/register (company + admin)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "pm.environment.set('regEmail', 'newman.' + Date.now() + '@example.com');"
+            ],
+            "type": "text/javascript"
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 201', () => pm.response.to.have.status(201));",
+              "const json = pm.response.json();",
+              "pm.test('Creates tenant and admin user', () => {",
+              "  pm.expect(json.data.user.role).to.eql('admin');",
+              "  pm.expect(json.data.tenant.name).to.eql('Newman QA Corp');",
+              "  pm.expect(json.data.accessToken).to.be.a('string');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"companyName\":\"Newman QA Corp\",\"name\":\"Newman Admin\",\"email\":\"{{regEmail}}\",\"password\":\"Password123!\"}"
+        },
+        "url": "{{baseUrl}}/auth/register"
+      }
+    },
+    {
+      "name": "3. Auth - POST /auth/login (invalid password -> 401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 401 on wrong password', () => pm.response.to.have.status(401));",
+              "const json = pm.response.json();",
+              "pm.test('Uses consistent JSON error shape', () => {",
+              "  pm.expect(json.error.code).to.eql('INVALID_CREDENTIALS');",
+              "  pm.expect(json.error.message).to.be.a('string');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"admin@acme.com\",\"password\":\"WrongPassword!\"}"
+        },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "4. Auth - Login Acme Admin",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.environment.set('adminAccessToken', json.data.accessToken);",
+              "pm.environment.set('adminRefreshToken', json.data.refreshToken);",
+              "pm.environment.set('oldAdminRefreshToken', json.data.refreshToken);",
+              "pm.test('Role is admin', () => pm.expect(json.data.user.role).to.eql('admin'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"admin@acme.com\",\"password\":\"Password123!\"}"
+        },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "5. Auth - Login Acme Agent",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.environment.set('agentAccessToken', json.data.accessToken);",
+              "pm.test('Role is agent', () => pm.expect(json.data.user.role).to.eql('agent'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"agent@acme.com\",\"password\":\"Password123!\"}"
+        },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "6. Auth - Login Acme Customer",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.environment.set('custAccessToken', json.data.accessToken);",
+              "pm.environment.set('custUserId', json.data.user.id);",
+              "pm.test('Role is customer', () => pm.expect(json.data.user.role).to.eql('customer'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"customer@acme.com\",\"password\":\"Password123!\"}"
+        },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "7. Auth - Login Globex Customer (Other Tenant)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.environment.set('globexAccessToken', json.data.accessToken);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"customer@globex.com\",\"password\":\"Password123!\"}"
+        },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "8. Auth - POST /auth/refresh (rotates token)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('Issues rotated tokens', () => {",
+              "  pm.expect(json.data.accessToken).to.be.a('string');",
+              "  pm.expect(json.data.refreshToken).to.not.eql(pm.environment.get('oldAdminRefreshToken'));",
+              "});",
+              "pm.environment.set('adminAccessToken', json.data.accessToken);",
+              "pm.environment.set('adminRefreshToken', json.data.refreshToken);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"refreshToken\":\"{{adminRefreshToken}}\"}"
+        },
+        "url": "{{baseUrl}}/auth/refresh"
+      }
+    },
+    {
+      "name": "9. Auth - Replay Old Refresh Token (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Replayed refresh token is rejected with 401', () => pm.response.to.have.status(401));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"refreshToken\":\"{{oldAdminRefreshToken}}\"}"
+        },
+        "url": "{{baseUrl}}/auth/refresh"
+      }
+    },
+    {
+      "name": "10. Tickets - POST /tickets (Customer creates)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 201', () => pm.response.to.have.status(201));",
+              "const json = pm.response.json();",
+              "pm.environment.set('createdTicketId', json.data.ticket.id);",
+              "pm.test('Ticket starts in open status', () => {",
+              "  pm.expect(json.data.ticket.status).to.eql('open');",
+              "  pm.expect(json.data.ticket.priority).to.eql('high');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{custAccessToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\":\"Newman API verification ticket\",\"description\":\"Automated contract test verifying ticket creation, filtering, workflow and comments.\",\"priority\":\"high\"}"
+        },
+        "url": "{{baseUrl}}/tickets"
+      }
+    },
+    {
+      "name": "11. Tickets - GET /tickets (filter + search + pagination)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('Finds matching ticket with pagination metadata', () => {",
+              "  const ids = json.data.tickets.map(t => t.id);",
+              "  pm.expect(ids).to.include(pm.environment.get('createdTicketId'));",
+              "  pm.expect(json.data.pagination.page).to.eql(1);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{custAccessToken}}" }
+        ],
+        "url": "{{baseUrl}}/tickets?status=open&priority=high&search=Newman&page=1&limit=5"
+      }
+    },
+    {
+      "name": "12. Tenant Isolation - Globex reads Acme ticket (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Cross-tenant read returns 404', () => pm.response.to.have.status(404));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{globexAccessToken}}" }
+        ],
+        "url": "{{baseUrl}}/tickets/{{createdTicketId}}"
+      }
+    },
+    {
+      "name": "13. RBAC - Customer cannot change ticket status (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Customer status change returns 403', () => pm.response.to.have.status(403));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{custAccessToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"status\":\"in_progress\"}"
+        },
+        "url": "{{baseUrl}}/tickets/{{createdTicketId}}"
+      }
+    },
+    {
+      "name": "14. Workflow - Invalid Transition open -> closed (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Invalid status transition returns 409 Conflict', () => pm.response.to.have.status(409));",
+              "const json = pm.response.json();",
+              "pm.test('Error code is INVALID_STATUS_TRANSITION', () => {",
+              "  pm.expect(json.error.code).to.eql('INVALID_STATUS_TRANSITION');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{agentAccessToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"status\":\"closed\"}"
+        },
+        "url": "{{baseUrl}}/tickets/{{createdTicketId}}"
+      }
+    },
+    {
+      "name": "15. Workflow - Valid open -> in_progress (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status transitions to in_progress', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().data.ticket.status).to.eql('in_progress');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{agentAccessToken}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"status\":\"in_progress\"}" },
+        "url": "{{baseUrl}}/tickets/{{createdTicketId}}"
+      }
+    },
+    {
+      "name": "16. Workflow - Valid in_progress -> resolved (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status transitions to resolved', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().data.ticket.status).to.eql('resolved');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{agentAccessToken}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"status\":\"resolved\"}" },
+        "url": "{{baseUrl}}/tickets/{{createdTicketId}}"
+      }
+    },
+    {
+      "name": "17. Workflow - Valid resolved -> closed (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status transitions to closed', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().data.ticket.status).to.eql('closed');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{agentAccessToken}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"status\":\"closed\"}" },
+        "url": "{{baseUrl}}/tickets/{{createdTicketId}}"
+      }
+    },
+    {
+      "name": "18. Comments - POST /tickets/:id/comments (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 201', () => pm.response.to.have.status(201));",
+              "const json = pm.response.json();",
+              "pm.test('Comment body matches', () => {",
+              "  pm.expect(json.data.comment.body).to.eql('Confirmed resolved via Newman suite.');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{custAccessToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"body\":\"Confirmed resolved via Newman suite.\"}"
+        },
+        "url": "{{baseUrl}}/tickets/{{createdTicketId}}/comments"
+      }
+    },
+    {
+      "name": "19. Stats - GET /stats (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "const stats = pm.response.json().data.stats;",
+              "pm.test('Includes all status counters', () => {",
+              "  pm.expect(stats).to.have.all.keys('open', 'in_progress', 'resolved', 'closed', 'total');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminAccessToken}}" }
+        ],
+        "url": "{{baseUrl}}/stats"
+      }
+    },
+    {
+      "name": "20. Users - GET /users forbidden for Customer (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Non-admin gets 403 on /users', () => pm.response.to.have.status(403));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{custAccessToken}}" }
+        ],
+        "url": "{{baseUrl}}/users"
+      }
+    },
+    {
+      "name": "21. Users - GET /users allowed for Admin (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Admin receives tenant users', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().data.users.length).to.be.at.least(3);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminAccessToken}}" }
+        ],
+        "url": "{{baseUrl}}/users"
+      }
+    },
+    {
+      "name": "22. Users - PATCH /users/:id/role (Admin promotes then restores)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200 and role updated to agent', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().data.user.role).to.eql('agent');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminAccessToken}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"role\":\"agent\"}" },
+        "url": "{{baseUrl}}/users/{{custUserId}}/role"
+      }
+    },
+    {
+      "name": "23. Users - PATCH /users/:id/role (Restore customer)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200 and role restored to customer', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().data.user.role).to.eql('customer');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminAccessToken}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"role\":\"customer\"}" },
+        "url": "{{baseUrl}}/users/{{custUserId}}/role"
+      }
+    },
+    {
+      "name": "24. Auth - POST /auth/logout (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Logged out flag is true', () => pm.expect(pm.response.json().data.loggedOut).to.eql(true));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"refreshToken\":\"{{adminRefreshToken}}\"}"
+        },
+        "url": "{{baseUrl}}/auth/logout"
+      }
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: deskflow-backend
+    ports:
+      - "4000:4000"
+    environment:
+      PORT: "4000"
+      NODE_ENV: production
+      DATABASE_PATH: /app/data/deskflow.db
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-deskflow-dev-access-secret-key-min-32-chars}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-deskflow-dev-refresh-secret-key-min-32-chars}
+      JWT_ACCESS_EXPIRES_IN: 15m
+      JWT_REFRESH_EXPIRES_IN: 7d
+      CORS_ORIGIN: http://localhost:3000
+    volumes:
+      - deskflow_data:/app/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4000/api/v1/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        BACKEND_URL: http://backend:4000
+    container_name: deskflow-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      BACKEND_URL: http://backend:4000
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-deskflow-dev-access-secret-key-min-32-chars}
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  deskflow_data:
